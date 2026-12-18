@@ -1,12 +1,13 @@
 package main
 
 import (
-	"flag"
 	"fmt"
 	"math"
 	"os"
 	"strconv"
 	"strings"
+
+	pflag "github.com/spf13/pflag"
 )
 
 var (
@@ -108,13 +109,13 @@ func exists(path string) bool {
 }
 
 func main() {
-	flag.IntVar(&recursionLevel, "L", math.MaxInt64, "Determines the recursion depth when traversing a directory tree.")
-	full := flag.Int("lf", -1, "Prints the file/directory full path.")
-	relative := flag.Int("lr", -1, "Prints the file/directory relative path.")
+	pflag.IntVar(&recursionLevel, "L", math.MaxInt64, "Determines the recursion depth when traversing a directory tree.")
+	full := pflag.Int("lf", -1, "Prints the file/directory full path.")
+	relative := pflag.Int("lr", -1, "Prints the file/directory relative path.")
 
-	flag.Parse()
+	pflag.Parse()
 
-	args := flag.Args()
+	args := pflag.Args()
 	root, _ := os.Getwd()
 	if len(args) > 0 && exists(args[0]) {
 		root = args[0]
