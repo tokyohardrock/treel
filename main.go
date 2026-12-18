@@ -1,8 +1,8 @@
 package main
 
 import (
+	"flag"
 	"fmt"
-	"log"
 	"math"
 	"os"
 	"strconv"
@@ -11,7 +11,6 @@ import (
 
 var (
 	recursionLevel = math.MaxInt64
-	lineNumber     = 0
 )
 
 const (
@@ -59,7 +58,7 @@ func walkDir(root string, level int) []EntryMetadata {
 
 func drawTree(entries []EntryMetadata) {
 	prefix := make([]string, 0, 16)
-	lineNumMaxLen := len(strconv.Itoa(len(entries)))
+	lineNumber, lineNumMaxLen := 0, len(strconv.Itoa(len(entries)))
 	for _, e := range entries {
 		for len(prefix) > e.Level {
 			prefix = prefix[:len(prefix)-1]
@@ -83,24 +82,47 @@ func drawTree(entries []EntryMetadata) {
 	}
 }
 
-func main() {
-	args := os.Args
-	root := args[len(args)-1]
+func exists(path string) bool {
+	if _, err := os.Stat(path); err != nil {
+		return false
+	}
+	return true
+}
 
-	for i := range args {
-		switch {
-		case args[i] == "-L":
-			if i+1 >= len(args) {
-				log.Fatal("Recursion level should be a number")
-			}
-			level, err := strconv.ParseInt(args[i+1], 10, 64)
-			if err != nil {
-				log.Fatalf("Invalid recursion level. Want a decimal positive integer number, got %s", args[i+1])
-			}
-			recursionLevel = int(level)
-		}
+func main() {
+	flag.IntVar(&recursionLevel, "L", math.MaxInt64, "Determines the recursion depth when traversing a directory tree.")
+	full := flag.Int("lf", -1, "Prints the file/directory full path.")
+	relative := flag.Int("lr", -1, "Prints the file/directory relative path.")
+
+	flag.Parse()
+
+	args := flag.Args()
+	root, _ := os.Getwd()
+	if len(args) > 0 && exists(args[0]) {
+		root = args[0]
+	} else if len(args) > 0 {
+		fmt.Println("WARN! Invalid path. Using current directory")
 	}
 
 	entries := walkDir(root, 0)
-	drawTree(entries)
+
+	line := max(*full, *relative)
+
+	if line == -1 {
+		drawTree(entries)
+		return
+	}
+
+	if line >= len(entries) {
+		fmt.Println("ERROR! Given line number is bigger than total entries.")
+		os.Exit(1)
+	}
+
+	entry := entries[line]
+	if *full != -1 {
+		fmt.Println(entry.Path)
+	}
+	if *relative != -1 {
+		fmt.Println("." + strings.TrimPrefix(entry.Path, root))
+	}
 }
