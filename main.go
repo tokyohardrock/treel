@@ -13,6 +13,10 @@ var (
 	recursionLevel = math.MaxInt64
 )
 
+var (
+	directoryColor = 34
+)
+
 const (
 	pipe          = "│"
 	indent        = "  "
@@ -69,7 +73,21 @@ func drawTree(entries []EntryMetadata) {
 			b = closingBranch
 		}
 		lineNumStr := strconv.Itoa(lineNumber)
-		fmt.Println(lineNumStr + strings.Repeat(" ", lineNumMaxLen-len(lineNumStr)) + strings.Join(prefix, "") + b + e.Name)
+		name := e.Name
+		if e.IsDir {
+			name = strings.Join([]string{fmt.Sprintf("\033[1;%dm", directoryColor), e.Name, "\033[0m"}, "")
+		}
+		fmt.Println(
+			strings.Join(
+				[]string{
+					lineNumStr,
+					strings.Repeat(" ", lineNumMaxLen-len(lineNumStr)),
+					strings.Join(prefix, ""),
+					b,
+					name,
+				},
+				""),
+		)
 		lineNumber++
 
 		if e.IsDir {
@@ -101,7 +119,7 @@ func main() {
 	if len(args) > 0 && exists(args[0]) {
 		root = args[0]
 	} else if len(args) > 0 {
-		fmt.Println("WARN! Invalid path. Using current directory")
+		fmt.Println("\033[33mWARN!\033[0m Invalid path. Using current directory")
 	}
 
 	entries := walkDir(root, 0)
@@ -114,7 +132,7 @@ func main() {
 	}
 
 	if line >= len(entries) {
-		fmt.Println("ERROR! Given line number is bigger than total entries.")
+		fmt.Println("\033[31mERROR!\033[0m Given line number is bigger than total entries.")
 		os.Exit(1)
 	}
 
