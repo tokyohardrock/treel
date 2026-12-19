@@ -11,7 +11,10 @@ import (
 )
 
 var (
-	recursionLevel = math.MaxInt64
+	recursionLevel        = math.MaxInt64
+	allFiles              = false
+	directoriesOnly       = false
+	pruneEmptyDirectories = false
 )
 
 var (
@@ -34,10 +37,6 @@ type entryMeadata struct {
 }
 
 func walkDir(root string, level int) []entryMeadata {
-	if level == recursionLevel {
-		return nil
-	}
-
 	entries, err := os.ReadDir(root)
 	if err != nil {
 		return nil
@@ -45,6 +44,10 @@ func walkDir(root string, level int) []entryMeadata {
 
 	result := make([]entryMeadata, 0, len(entries))
 	for i, e := range entries {
+		if !allFiles && e.Name()[0] == '.' {
+			continue
+		}
+
 		path := root + "/" + e.Name()
 		result = append(result, entryMeadata{
 			name:           e.Name(),
@@ -53,8 +56,22 @@ func walkDir(root string, level int) []entryMeadata {
 			level:          level,
 			isClosingEntry: i == len(entries)-1,
 		})
+
 		if e.IsDir() {
-			result = append(result, walkDir(path, level+1)...)
+			content := walkDir(path, level+1)
+			if pruneEmptyDirectories && len(content) == 0 {
+				result = result[:len(result)-1]
+				continue
+			}
+			if directoriesOnly {
+				for i := range content {
+					if content[i].isDir {
+						result = append(result, content[i])
+					}
+				}
+				continue
+			}
+			result = append(result, content...)
 		}
 	}
 
@@ -109,9 +126,15 @@ func exists(path string) bool {
 }
 
 func main() {
-	pflag.IntVar(&recursionLevel, "L", math.MaxInt64, "Determines the recursion depth when traversing a directory tree.")
-	full := pflag.Int("lf", -1, "Prints the file/directory full path.")
-	relative := pflag.Int("lr", -1, "Prints the file/directory relative path.")
+	pflag.CommandLine.SortFlags = false
+
+	pflag.IntVarP(&recursionLevel, "level", "l", math.MaxInt64, "Determines the recursion depth when traversing a directory tree.")
+	pflag.BoolVarP(&allFiles, "all", "a", false, "All files are printed. By default tree does not print hidden files (those beginning with a dot `.').")
+	pflag.BoolVarP(&directoriesOnly, "dir-only", "d", false, "List directories only.")
+	pflag.BoolVarP(&pruneEmptyDirectories, "prune", "p", false, "Makes tree prune empty directories from the output.")
+
+	full := pflag.IntP("full", "f", -1, "Prints the file/directory full path. Takes a line number as input.")
+	relative := pflag.IntP("relative", "r", -1, "Prints the file/directory relative path. Takes a line number as input.")
 
 	pflag.Parse()
 
@@ -123,7 +146,16 @@ func main() {
 		fmt.Println("\033[33mWARN!\033[0m Invalid path. Using current directory")
 	}
 
-	entries := walkDir(root, 0)
+	fullTree := walkDir(root, 0)
+
+	entries := make([]entryMeadata, 0, len(fullTree))
+	for i := range fullTree {
+		if (fullTree[i].level >= recursionLevel) ||
+			(directoriesOnly && !fullTree[i].isDir) {
+			continue
+		}
+		entries = append(entries, fullTree[i])
+	}
 
 	line := max(*full, *relative)
 
