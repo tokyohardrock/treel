@@ -25,15 +25,15 @@ const (
 	closingBranch = "└──"
 )
 
-type EntryMetadata struct {
-	Name           string
-	IsDir          bool
-	Path           string
-	Level          int
-	IsClosingEntry bool
+type entryMeadata struct {
+	name           string
+	isDir          bool
+	path           string
+	level          int
+	isClosingEntry bool
 }
 
-func walkDir(root string, level int) []EntryMetadata {
+func walkDir(root string, level int) []entryMeadata {
 	if level == recursionLevel {
 		return nil
 	}
@@ -43,15 +43,15 @@ func walkDir(root string, level int) []EntryMetadata {
 		return nil
 	}
 
-	result := make([]EntryMetadata, 0, len(entries))
+	result := make([]entryMeadata, 0, len(entries))
 	for i, e := range entries {
 		path := root + "/" + e.Name()
-		result = append(result, EntryMetadata{
-			Name:           e.Name(),
-			IsDir:          e.IsDir(),
-			Path:           path,
-			Level:          level,
-			IsClosingEntry: i == len(entries)-1,
+		result = append(result, entryMeadata{
+			name:           e.Name(),
+			isDir:          e.IsDir(),
+			path:           path,
+			level:          level,
+			isClosingEntry: i == len(entries)-1,
 		})
 		if e.IsDir() {
 			result = append(result, walkDir(path, level+1)...)
@@ -61,22 +61,22 @@ func walkDir(root string, level int) []EntryMetadata {
 	return result
 }
 
-func drawTree(entries []EntryMetadata) {
+func drawTree(entries []entryMeadata) {
 	prefix := make([]string, 0, 16)
 	lineNumber, lineNumMaxLen := 0, len(strconv.Itoa(len(entries)))
 	for _, e := range entries {
-		for len(prefix) > e.Level {
+		for len(prefix) > e.level {
 			prefix = prefix[:len(prefix)-1]
 		}
 
 		b := branch
-		if e.IsClosingEntry {
+		if e.isClosingEntry {
 			b = closingBranch
 		}
 		lineNumStr := strconv.Itoa(lineNumber)
-		name := e.Name
-		if e.IsDir {
-			name = strings.Join([]string{fmt.Sprintf("\033[1;%dm", directoryColor), e.Name, "\033[0m"}, "")
+		name := e.name
+		if e.isDir {
+			name = strings.Join([]string{fmt.Sprintf("\033[1;%dm", directoryColor), e.name, "\033[0m"}, "")
 		}
 		fmt.Println(
 			strings.Join(
@@ -91,9 +91,9 @@ func drawTree(entries []EntryMetadata) {
 		)
 		lineNumber++
 
-		if e.IsDir {
+		if e.isDir {
 			continuation := pipe + indent
-			if e.IsClosingEntry {
+			if e.isClosingEntry {
 				continuation = "   "
 			}
 			prefix = append(prefix, continuation)
@@ -139,9 +139,9 @@ func main() {
 
 	entry := entries[line]
 	if *full != -1 {
-		fmt.Println(entry.Path)
+		fmt.Println(entry.path)
 	}
 	if *relative != -1 {
-		fmt.Println("." + strings.TrimPrefix(entry.Path, root))
+		fmt.Println("." + strings.TrimPrefix(entry.path, root))
 	}
 }
