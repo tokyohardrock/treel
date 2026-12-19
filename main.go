@@ -63,14 +63,6 @@ func walkDir(root string, level int) []entryMeadata {
 				result = result[:len(result)-1]
 				continue
 			}
-			if directoriesOnly {
-				for i := range content {
-					if content[i].isDir {
-						result = append(result, content[i])
-					}
-				}
-				continue
-			}
 			result = append(result, content...)
 		}
 	}
