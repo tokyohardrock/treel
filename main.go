@@ -67,7 +67,8 @@ func walkDir(root string, level int) []entryMeadata {
 
 	result := make([]entryMeadata, 0, len(entries))
 	for i, e := range entries {
-		if !allFiles && e.Name()[0] == '.' {
+		if (!allFiles && e.Name()[0] == '.') ||
+			(directoriesOnly && level == 0 && !e.IsDir()) {
 			continue
 		}
 
