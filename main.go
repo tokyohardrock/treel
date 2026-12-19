@@ -36,7 +36,30 @@ type entryMeadata struct {
 	isClosingEntry bool
 }
 
+func findNearestFile(root string) bool {
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		return false
+	}
+
+	for _, e := range entries {
+		if !allFiles && e.Name()[0] == '.' {
+			continue
+		}
+		if !e.IsDir() {
+			return true
+		}
+		return findNearestFile(strings.Join([]string{root, "/", e.Name()}, ""))
+	}
+
+	return false
+}
+
 func walkDir(root string, level int) []entryMeadata {
+	if level == recursionLevel {
+		return nil
+	}
+
 	entries, err := os.ReadDir(root)
 	if err != nil {
 		return nil
@@ -58,9 +81,20 @@ func walkDir(root string, level int) []entryMeadata {
 		})
 
 		if e.IsDir() {
+			if pruneEmptyDirectories && level+1 >= recursionLevel && findNearestFile(path) {
+				continue
+			}
 			content := walkDir(path, level+1)
 			if pruneEmptyDirectories && len(content) == 0 {
 				result = result[:len(result)-1]
+				continue
+			}
+			if directoriesOnly {
+				for i := range content {
+					if content[i].isDir {
+						result = append(result, content[i])
+					}
+				}
 				continue
 			}
 			result = append(result, content...)
@@ -138,16 +172,7 @@ func main() {
 		fmt.Println("\033[33mWARN!\033[0m Invalid path. Using current directory")
 	}
 
-	fullTree := walkDir(root, 0)
-
-	entries := make([]entryMeadata, 0, len(fullTree))
-	for i := range fullTree {
-		if (fullTree[i].level >= recursionLevel) ||
-			(directoriesOnly && !fullTree[i].isDir) {
-			continue
-		}
-		entries = append(entries, fullTree[i])
-	}
+	entries := walkDir(root, 0)
 
 	line := max(*full, *relative)
 
