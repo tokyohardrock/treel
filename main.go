@@ -188,11 +188,12 @@ func main() {
 		os.Exit(1)
 	}
 
-	entry := entries[line]
 	if *full != -1 {
+		entry := entries[*full]
 		fmt.Println(entry.path)
 	}
 	if *relative != -1 {
+		entry := entries[*relative]
 		fmt.Println("." + strings.TrimPrefix(entry.path, root))
 	}
 }
