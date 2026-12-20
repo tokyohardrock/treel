@@ -170,7 +170,8 @@ func main() {
 	if len(args) > 0 && exists(args[0]) {
 		root = args[0]
 	} else if len(args) > 0 {
-		fmt.Println("\033[33mWARN!\033[0m Invalid path. Using current directory")
+		fmt.Println("\033[31mERROR!\033[0m Invalid path.")
+		os.Exit(1)
 	}
 
 	entries := walkDir(root, 0)
