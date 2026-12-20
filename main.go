@@ -102,12 +102,13 @@ func walkDir(root string, level int) []entryMeadata {
 			if directoriesOnly {
 				closingEntryIdx := -1
 				for i := range content {
-					if content[i].isDir {
-						if content[i].level == level+1 {
-							closingEntryIdx = len(result)
-						}
-						result = append(result, content[i])
+					if !content[i].isDir {
+						continue
 					}
+					if content[i].level == level+1 {
+						closingEntryIdx = len(result)
+					}
+					result = append(result, content[i])
 				}
 				if closingEntryIdx != -1 {
 					result[closingEntryIdx].isClosingEntry = true
