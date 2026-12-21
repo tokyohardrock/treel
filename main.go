@@ -2,8 +2,10 @@ package main
 
 import (
 	"fmt"
+	"io/fs"
 	"math"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -68,6 +70,12 @@ func walkDir(root string, level int) []entryMeadata {
 		return nil
 	}
 
+	if !allFiles {
+		entries = slices.DeleteFunc(entries, func(e fs.DirEntry) bool {
+			return e.Name()[0] == '.'
+		})
+	}
+
 	if directoriesOnly && level == 0 {
 		tmp := make([]os.DirEntry, 0, len(entries))
 		for _, e := range entries {
@@ -91,10 +99,6 @@ func walkDir(root string, level int) []entryMeadata {
 
 	result := make([]entryMeadata, 0, len(entries))
 	for i, e := range entries {
-		if !allFiles && e.Name()[0] == '.' {
-			continue
-		}
-
 		path := root + "/" + e.Name()
 		result = append(result, entryMeadata{
 			name:           e.Name(),
