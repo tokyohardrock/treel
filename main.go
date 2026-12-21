@@ -81,8 +81,7 @@ func walkDir(root string, level int) []entryMeadata {
 	if directoriesFirst || filesFirst {
 		edge := 0
 		for i, e := range entries {
-			if !(directoriesFirst && entries[i].IsDir()) &&
-				!(filesFirst && !entries[i].IsDir()) {
+			if !(directoriesFirst && entries[i].IsDir()) && !(filesFirst && !entries[i].IsDir()) {
 				continue
 			}
 			copy(entries[edge+1:i+1], entries[edge:i])
