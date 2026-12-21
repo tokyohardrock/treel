@@ -17,8 +17,9 @@ var (
 	pruneEmptyDirectories = false
 )
 
-var (
+const (
 	directoryColor = 34
+	errorColor     = 31
 )
 
 const (
@@ -187,7 +188,7 @@ func main() {
 	if len(args) > 0 && exists(args[0]) {
 		root = args[0]
 	} else if len(args) > 0 {
-		fmt.Println("\033[31mERROR!\033[0m Invalid path.")
+		fmt.Printf("\033[%dmERROR!\033[0m Invalid path.\n", errorColor)
 		os.Exit(1)
 	}
 
@@ -201,7 +202,7 @@ func main() {
 	}
 
 	if line >= len(entries) {
-		fmt.Println("\033[31mERROR!\033[0m Given line number is bigger than total entries.")
+		fmt.Printf("\033[%dmERROR!\033[0m Given line number is bigger than total entries.", errorColor)
 		os.Exit(1)
 	}
 
