@@ -77,13 +77,9 @@ func walkDir(root string, level int) []entryMeadata {
 	}
 
 	if directoriesOnly && level == 0 {
-		tmp := make([]os.DirEntry, 0, len(entries))
-		for _, e := range entries {
-			if e.IsDir() {
-				tmp = append(tmp, e)
-			}
-		}
-		entries = tmp
+		entries = slices.DeleteFunc(entries, func(e fs.DirEntry) bool {
+			return !e.IsDir()
+		})
 	}
 
 	if directoriesFirst || filesFirst {
