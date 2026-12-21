@@ -15,6 +15,8 @@ var (
 	allFiles              = false
 	directoriesOnly       = false
 	pruneEmptyDirectories = false
+	directoriesFirst      = false
+	filesFirst            = false
 )
 
 const (
@@ -74,6 +76,17 @@ func walkDir(root string, level int) []entryMeadata {
 			}
 		}
 		entries = tmp
+	}
+
+	if directoriesFirst || filesFirst {
+		edge := 0
+		for i, e := range entries {
+			if (directoriesFirst && entries[i].IsDir()) ||
+				(filesFirst && !entries[i].IsDir()) {
+				copy(entries[edge+1:i+1], entries[edge:i])
+				entries[edge], edge = e, edge+1
+			}
+		}
 	}
 
 	result := make([]entryMeadata, 0, len(entries))
@@ -177,6 +190,8 @@ func main() {
 	pflag.BoolVarP(&allFiles, "all", "a", false, "All files are printed. By default tree does not print hidden files (those beginning with a dot `.').")
 	pflag.BoolVarP(&directoriesOnly, "dirs-only", "d", false, "List directories only.")
 	pflag.BoolVarP(&pruneEmptyDirectories, "prune", "p", false, "Makes tree prune empty directories from the output.")
+	pflag.BoolVar(&directoriesFirst, "dirs-first", false, "List directories before files.")
+	pflag.BoolVar(&filesFirst, "files-first", false, "List files before directories.")
 
 	full := pflag.IntP("full", "f", -1, "Prints the file/directory full path. Takes a line number as input.")
 	relative := pflag.IntP("relative", "r", -1, "Prints the file/directory relative path. Takes a line number as input.")
