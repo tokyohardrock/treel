@@ -234,7 +234,7 @@ func main() {
 	pflag.BoolVarP(&pruneEmptyDirectories, "prune", "p", false, "Makes tree prune empty directories from the output.")
 	pflag.BoolVar(&directoriesFirst, "dirs-first", false, "List directories before files.")
 	pflag.BoolVar(&filesFirst, "files-first", false, "List files before directories.")
-	pflag.BoolFunc("abc", "Sort the output alphabetically.", func(s string) error {
+	pflag.BoolFunc("alpha", "Sort the output alphabetically.", func(s string) error {
 		enabled, err := strconv.ParseBool(s)
 		if err != nil {
 			return err
@@ -244,7 +244,7 @@ func main() {
 		}
 		return nil
 	})
-	pflag.BoolFunc("mod-time", "Sort the output by last modification time.", func(s string) error {
+	pflag.BoolFunc("mtime", "Sort the output by last modification time.", func(s string) error {
 		enabled, err := strconv.ParseBool(s)
 		if err != nil {
 			return err
@@ -257,7 +257,7 @@ func main() {
 	pflag.BoolVar(&reverseSort, "rev", false, "Sort the output in reverse order.")
 
 	full := pflag.IntP("full", "f", -1, "Prints the file/directory full path. Takes a line number as input.")
-	relative := pflag.IntP("relative", "r", -1, "Prints the file/directory relative path. Takes a line number as input.")
+	relative := pflag.IntP("rel", "r", -1, "Prints the file/directory relative path. Takes a line number as input.")
 
 	pflag.Parse()
 
