@@ -78,7 +78,7 @@ func sortEntries(entries []os.DirEntry) {
 	slices.SortStableFunc(entries, func(a, b os.DirEntry) int {
 		switch sortType {
 		case alphabetically:
-			if a.Name() < b.Name() {
+			if strings.ToLower(a.Name()) < strings.ToLower(b.Name()) {
 				return reverse * (-1)
 			}
 			return reverse
