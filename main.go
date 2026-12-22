@@ -228,7 +228,7 @@ func exists(path string) bool {
 func main() {
 	pflag.CommandLine.SortFlags = false
 
-	pflag.IntVarP(&recursionLevel, "level", "l", math.MaxInt64, "Determines the recursion depth when traversing a directory tree.")
+	pflag.IntVarP(&recursionLevel, "level", "L", math.MaxInt64, "Determines the recursion depth when traversing a directory tree.")
 	pflag.BoolVarP(&allFiles, "all", "a", false, "All files are printed. By default tree does not print hidden files (those beginning with a dot `.').")
 	pflag.BoolVarP(&directoriesOnly, "dirs-only", "d", false, "List directories only.")
 	pflag.BoolVarP(&pruneEmptyDirectories, "prune", "p", false, "Makes tree prune empty directories from the output.")
