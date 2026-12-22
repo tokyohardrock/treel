@@ -12,6 +12,14 @@ import (
 	pflag "github.com/spf13/pflag"
 )
 
+type sort int
+
+const (
+	none sort = iota
+	alphabetically
+	modTime
+)
+
 var (
 	recursionLevel        = math.MaxInt64
 	allFiles              = false
@@ -19,6 +27,8 @@ var (
 	pruneEmptyDirectories = false
 	directoriesFirst      = false
 	filesFirst            = false
+	sortType              = none
+	reverseSort           = false
 )
 
 const (
@@ -60,6 +70,33 @@ func findNearestFile(root string) bool {
 	return false
 }
 
+func sortEntries(entries []os.DirEntry) {
+	reverse := 1
+	if reverseSort {
+		reverse = -1
+	}
+	slices.SortStableFunc(entries, func(a, b os.DirEntry) int {
+		switch sortType {
+		case alphabetically:
+			if a.Name() < b.Name() {
+				return reverse * (-1)
+			}
+			return reverse
+		case modTime:
+			infoA, errA := a.Info()
+			infoB, errB := b.Info()
+			if errA != nil || errB != nil {
+				return 0
+			}
+			if infoA.ModTime().Before(infoB.ModTime()) {
+				return reverse * (-1)
+			}
+			return reverse
+		}
+		return 0
+	})
+}
+
 func walkDir(root string, level int) []entryMeadata {
 	if level == recursionLevel {
 		return nil
@@ -82,8 +119,8 @@ func walkDir(root string, level int) []entryMeadata {
 		})
 	}
 
+	edge := 0
 	if directoriesFirst || filesFirst {
-		edge := 0
 		for i, e := range entries {
 			if !(directoriesFirst && entries[i].IsDir()) && !(filesFirst && !entries[i].IsDir()) {
 				continue
@@ -93,9 +130,14 @@ func walkDir(root string, level int) []entryMeadata {
 		}
 	}
 
+	if sortType != none {
+		sortEntries(entries[:edge])
+		sortEntries(entries[edge:])
+	}
+
 	result := make([]entryMeadata, 0, len(entries))
 	for i, e := range entries {
-		path := root + "/" + e.Name()
+		path := strings.Join([]string{root, "/", e.Name()}, "")
 		result = append(result, entryMeadata{
 			name:           e.Name(),
 			isDir:          e.IsDir(),
@@ -192,6 +234,27 @@ func main() {
 	pflag.BoolVarP(&pruneEmptyDirectories, "prune", "p", false, "Makes tree prune empty directories from the output.")
 	pflag.BoolVar(&directoriesFirst, "dirs-first", false, "List directories before files.")
 	pflag.BoolVar(&filesFirst, "files-first", false, "List files before directories.")
+	pflag.BoolFunc("abc", "Sort the output alphabetically.", func(s string) error {
+		enabled, err := strconv.ParseBool(s)
+		if err != nil {
+			return err
+		}
+		if enabled {
+			sortType = alphabetically
+		}
+		return nil
+	})
+	pflag.BoolFunc("mod-time", "Sort the output by last modification time.", func(s string) error {
+		enabled, err := strconv.ParseBool(s)
+		if err != nil {
+			return err
+		}
+		if enabled {
+			sortType = modTime
+		}
+		return nil
+	})
+	pflag.BoolVar(&reverseSort, "rev", false, "Sort the output in reverse order.")
 
 	full := pflag.IntP("full", "f", -1, "Prints the file/directory full path. Takes a line number as input.")
 	relative := pflag.IntP("relative", "r", -1, "Prints the file/directory relative path. Takes a line number as input.")
