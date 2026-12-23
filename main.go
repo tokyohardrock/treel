@@ -180,7 +180,7 @@ func walkDir(root string, level int) []entryMeadata {
 
 func drawTree(entries []entryMeadata) {
 	prefix := make([]string, 0, 16)
-	lineNumber, lineNumMaxLen := 0, len(strconv.Itoa(len(entries)))
+	lineNumber, lineNumMaxLen := int64(0), len(strconv.Itoa(len(entries)))
 	for _, e := range entries {
 		for len(prefix) > e.level {
 			prefix = prefix[:len(prefix)-1]
@@ -190,7 +190,7 @@ func drawTree(entries []entryMeadata) {
 		if e.isClosingEntry {
 			b = closingBranch
 		}
-		lineNumStr := strconv.Itoa(lineNumber)
+		lineNumStr := strconv.FormatInt(lineNumber, 36)
 		name := e.name
 		if e.isDir {
 			name = strings.Join([]string{fmt.Sprintf("\033[1;%dm", directoryColor), e.name, "\033[0m"}, "")
@@ -256,8 +256,8 @@ func main() {
 	})
 	pflag.BoolVar(&reverseSort, "rev", false, "Sort the output in reverse order.")
 
-	full := pflag.IntP("full", "f", -1, "Prints the file/directory full path. Takes a line number as input.")
-	relative := pflag.IntP("rel", "r", -1, "Prints the file/directory relative path. Takes a line number as input.")
+	fullBase36 := pflag.StringP("full", "f", "", "Prints the file/directory full path. Takes a line number as input.")
+	relativeBase36 := pflag.StringP("rel", "r", "", "Prints the file/directory relative path. Takes a line number as input.")
 
 	pflag.Parse()
 
@@ -272,7 +272,26 @@ func main() {
 
 	entries := walkDir(root, 0)
 
-	line := max(*full, *relative)
+	var full, relative int64 = -1, -1
+	var err error
+
+	if *fullBase36 != "" {
+		full, err = strconv.ParseInt(*fullBase36, 36, 64)
+		if err != nil {
+			fmt.Printf("\033[%dmERROR!\033[0m Invalid line number.\n", errorColor)
+			os.Exit(1)
+		}
+	}
+
+	if *relativeBase36 != "" {
+		relative, err = strconv.ParseInt(*relativeBase36, 36, 64)
+		if err != nil {
+			fmt.Printf("\033[%dmERROR!\033[0m Invalid line number.\n", errorColor)
+			os.Exit(1)
+		}
+	}
+
+	line := int(max(full, relative))
 
 	if line == -1 {
 		drawTree(entries)
@@ -284,12 +303,12 @@ func main() {
 		os.Exit(1)
 	}
 
-	if *full != -1 {
-		entry := entries[*full]
+	if full != -1 {
+		entry := entries[full]
 		fmt.Println(entry.path)
 	}
-	if *relative != -1 {
-		entry := entries[*relative]
+	if relative != -1 {
+		entry := entries[relative]
 		fmt.Println("." + strings.TrimPrefix(entry.path, root))
 	}
 }
