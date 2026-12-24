@@ -257,7 +257,7 @@ func main() {
 	pflag.BoolVar(&reverseSort, "rev", false, "Sort the output in reverse order.")
 
 	fullBase36 := pflag.StringP("full", "f", "", "Prints the file/directory full path. Takes a line number as input.")
-	relativeBase36 := pflag.StringP("rel", "r", "", "Prints the file/directory relative path. Takes a line number as input.")
+	relativeBase36 := pflag.StringP("relative", "r", "", "Prints the file/directory relative path. Takes a line number as input.")
 
 	pflag.Parse()
 
