@@ -58,10 +58,6 @@ type entryMeadata struct {
 	isClosingEntry bool
 }
 
-func toPtr[T any](val T) *T {
-	return &val
-}
-
 func dirContains(root string, pattern *glob.Pattern, level *int) bool {
 	if level != nil && *level == recursionLevel-1 {
 		return false
@@ -148,7 +144,9 @@ func walkDir(root string, level int) []entryMeadata {
 		entries = slices.DeleteFunc(entries, func(e fs.DirEntry) bool {
 			path := filepath.Join(root, e.Name())
 			if e.IsDir() {
-				return !dirContains(path, include, toPtr(level))
+				levelPtr := new(int)
+				*levelPtr = level
+				return !dirContains(path, include, levelPtr)
 			}
 			return !include.Match(path)
 		})
