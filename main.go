@@ -5,10 +5,12 @@ import (
 	"io/fs"
 	"math"
 	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/gobwas/glob"
 	pflag "github.com/spf13/pflag"
 )
 
@@ -31,6 +33,11 @@ var (
 	reverseSort           = false
 )
 
+var (
+	include *glob.Pattern
+	exclude *glob.Pattern
+)
+
 const (
 	directoryColor = 34
 	errorColor     = 31
@@ -51,7 +58,21 @@ type entryMeadata struct {
 	isClosingEntry bool
 }
 
-func findNearestFile(root string) bool {
+func toPtr[T any](val T) *T {
+	return &val
+}
+
+func dirContains(root string, pattern *glob.Pattern, level *int) bool {
+	if level != nil && *level == recursionLevel-1 {
+		return false
+	}
+
+	var next *int
+	if level != nil {
+		next = new(int)
+		*next = *level + 1
+	}
+
 	entries, err := os.ReadDir(root)
 	if err != nil {
 		return false
@@ -61,10 +82,14 @@ func findNearestFile(root string) bool {
 		if !allFiles && e.Name()[0] == '.' {
 			continue
 		}
-		if !e.IsDir() {
+
+		path := filepath.Join(root, e.Name())
+		if !e.IsDir() && (pattern == nil || pattern.Match(path)) {
 			return true
 		}
-		return findNearestFile(strings.Join([]string{root, "/", e.Name()}, ""))
+		if dirContains(path, pattern, next) {
+			return true
+		}
 	}
 
 	return false
@@ -119,6 +144,22 @@ func walkDir(root string, level int) []entryMeadata {
 		})
 	}
 
+	if include != nil {
+		entries = slices.DeleteFunc(entries, func(e fs.DirEntry) bool {
+			path := filepath.Join(root, e.Name())
+			if e.IsDir() {
+				return !dirContains(path, include, toPtr(level))
+			}
+			return !include.Match(path)
+		})
+	}
+	if exclude != nil {
+		entries = slices.DeleteFunc(entries, func(e fs.DirEntry) bool {
+			path := filepath.Join(root, e.Name())
+			return exclude.Match(path)
+		})
+	}
+
 	edge := 0
 	if directoriesFirst || filesFirst {
 		for i, e := range entries {
@@ -137,7 +178,7 @@ func walkDir(root string, level int) []entryMeadata {
 
 	result := make([]entryMeadata, 0, len(entries))
 	for i, e := range entries {
-		path := strings.Join([]string{root, "/", e.Name()}, "")
+		path := filepath.Join(root, e.Name())
 		result = append(result, entryMeadata{
 			name:           e.Name(),
 			isDir:          e.IsDir(),
@@ -147,7 +188,7 @@ func walkDir(root string, level int) []entryMeadata {
 		})
 
 		if e.IsDir() {
-			if pruneEmptyDirectories && level+1 >= recursionLevel && findNearestFile(path) {
+			if pruneEmptyDirectories && level+1 >= recursionLevel && dirContains(path, nil, nil) {
 				continue
 			}
 			content := walkDir(path, level+1)
@@ -231,6 +272,14 @@ func main() {
 	pflag.IntVarP(&recursionLevel, "level", "L", math.MaxInt64, "Determines the recursion depth when traversing a directory tree.")
 	pflag.BoolVarP(&allFiles, "all", "a", false, "All files are printed. By default tree does not print hidden files (those beginning with a dot `.').")
 	pflag.BoolVarP(&directoriesOnly, "dirs-only", "d", false, "List directories only.")
+	pflag.FuncP("include", "P", "List only those files that match the wild-card pattern.", func(s string) error {
+		include = glob.MustCompile(s)
+		return nil
+	})
+	pflag.FuncP("exclude", "I", "Do not list those files that match the wild-card pattern.", func(s string) error {
+		exclude = glob.MustCompile(s)
+		return nil
+	})
 	pflag.BoolVarP(&pruneEmptyDirectories, "prune", "p", false, "Makes tree prune empty directories from the output.")
 	pflag.BoolVar(&directoriesFirst, "dirs-first", false, "List directories before files.")
 	pflag.BoolVar(&filesFirst, "files-first", false, "List files before directories.")
