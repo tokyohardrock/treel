@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"io/fs"
 	"math"
@@ -9,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gobwas/glob"
 	pflag "github.com/spf13/pflag"
@@ -80,31 +82,64 @@ func containsAtLeastOneFile(root string) bool {
 	return false
 }
 
+type entryWithModTime struct {
+	entry          os.DirEntry
+	normalizedName string
+	modTime        time.Time
+	err            error
+}
+
 func sortEntries(entries []os.DirEntry) {
 	reverse := 1
 	if reverseSort {
 		reverse = -1
 	}
-	slices.SortStableFunc(entries, func(a, b os.DirEntry) int {
-		switch sortType {
-		case alphabetically:
-			if strings.ToLower(a.Name()) < strings.ToLower(b.Name()) {
-				return reverse * (-1)
+
+	switch sortType {
+	case alphabetically:
+		wrapped := make([]entryWithModTime, len(entries))
+		for i, e := range entries {
+			wrapped[i] = entryWithModTime{entry: e, normalizedName: strings.ToLower(e.Name())}
+		}
+
+		slices.SortStableFunc(wrapped, func(a, b entryWithModTime) int {
+			if c := cmp.Compare(a.normalizedName, b.normalizedName); c != 0 {
+				return c * reverse
 			}
-			return reverse
-		case modTime:
-			infoA, errA := a.Info()
-			infoB, errB := b.Info()
-			if errA != nil || errB != nil {
+			return 0
+		})
+
+		for i, w := range wrapped {
+			entries[i] = w.entry
+		}
+	case modTime:
+		wrapped := make([]entryWithModTime, len(entries))
+		for i, e := range entries {
+			info, err := e.Info()
+			var mt time.Time
+			if err == nil {
+				mt = info.ModTime()
+			}
+			wrapped[i] = entryWithModTime{entry: e, modTime: mt, err: err}
+		}
+
+		slices.SortStableFunc(wrapped, func(a, b entryWithModTime) int {
+			if a.err != nil && b.err != nil {
 				return 0
 			}
-			if infoA.ModTime().Before(infoB.ModTime()) {
-				return reverse * (-1)
+			if a.err != nil {
+				return reverse
 			}
-			return reverse
+			if b.err != nil {
+				return -reverse
+			}
+			return a.modTime.Compare(b.modTime) * reverse
+		})
+
+		for i, w := range wrapped {
+			entries[i] = w.entry
 		}
-		return 0
-	})
+	}
 }
 
 type walkDirResult struct {
