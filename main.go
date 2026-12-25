@@ -140,22 +140,37 @@ func walkDir(root string, level int) []entryMeadata {
 		})
 	}
 
+	paths := make([]string, len(entries))
+	for i := range entries {
+		paths[i] = filepath.Join(root, entries[i].Name())
+	}
+
+	pruneEntry := func(i int) int {
+		entries = slices.Delete(entries, i, i+1)
+		paths = slices.Delete(paths, i, i+1)
+		return i - 1
+	}
 	if include != nil {
-		entries = slices.DeleteFunc(entries, func(e fs.DirEntry) bool {
-			path := filepath.Join(root, e.Name())
-			if e.IsDir() {
+		for i := 0; i < len(entries); i++ {
+			if entries[i].IsDir() {
 				levelPtr := new(int)
 				*levelPtr = level
-				return !dirContains(path, include, levelPtr)
+				if !dirContains(paths[i], include, levelPtr) {
+					i = pruneEntry(i)
+				}
+				continue
 			}
-			return !include.Match(path)
-		})
+			if !include.Match(paths[i]) {
+				i = pruneEntry(i)
+			}
+		}
 	}
 	if exclude != nil {
-		entries = slices.DeleteFunc(entries, func(e fs.DirEntry) bool {
-			path := filepath.Join(root, e.Name())
-			return exclude.Match(path)
-		})
+		for i := 0; i < len(entries); i++ {
+			if exclude.Match(paths[i]) {
+				i = pruneEntry(i)
+			}
+		}
 	}
 
 	edge := 0
@@ -176,20 +191,19 @@ func walkDir(root string, level int) []entryMeadata {
 
 	result := make([]entryMeadata, 0, len(entries))
 	for i, e := range entries {
-		path := filepath.Join(root, e.Name())
 		result = append(result, entryMeadata{
 			name:           e.Name(),
 			isDir:          e.IsDir(),
-			path:           path,
+			path:           paths[i],
 			level:          level,
 			isClosingEntry: i == len(entries)-1,
 		})
 
 		if e.IsDir() {
-			if pruneEmptyDirectories && level+1 >= recursionLevel && dirContains(path, nil, nil) {
+			if pruneEmptyDirectories && level+1 >= recursionLevel && dirContains(paths[i], nil, nil) {
 				continue
 			}
-			content := walkDir(path, level+1)
+			content := walkDir(paths[i], level+1)
 			if pruneEmptyDirectories && len(content) == 0 {
 				result = result[:len(result)-1]
 				continue
