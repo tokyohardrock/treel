@@ -47,7 +47,7 @@ const (
 	pipe          = "│"
 	indent        = "  "
 	branch        = "├──"
-	closingBranch = "└──"
+	closingBranch = "╰──"
 )
 
 type entryMeadata struct {
