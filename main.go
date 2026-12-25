@@ -58,17 +58,7 @@ type entryMeadata struct {
 	isClosingEntry bool
 }
 
-func dirContains(root string, pattern *glob.Pattern, level *int) bool {
-	if level != nil && *level == recursionLevel-1 {
-		return false
-	}
-
-	var next *int
-	if level != nil {
-		next = new(int)
-		*next = *level + 1
-	}
-
+func containsAtLeastOneFile(root string) bool {
 	entries, err := os.ReadDir(root)
 	if err != nil {
 		return false
@@ -79,11 +69,10 @@ func dirContains(root string, pattern *glob.Pattern, level *int) bool {
 			continue
 		}
 
-		path := filepath.Join(root, e.Name())
-		if !e.IsDir() && (pattern == nil || pattern.Match(path)) {
+		if !e.IsDir() {
 			return true
 		}
-		if dirContains(path, pattern, next) {
+		if containsAtLeastOneFile(filepath.Join(root, e.Name())) {
 			return true
 		}
 	}
@@ -118,14 +107,19 @@ func sortEntries(entries []os.DirEntry) {
 	})
 }
 
-func walkDir(root string, level int) []entryMeadata {
+type walkDirResult struct {
+	entries    []entryMeadata
+	hasInclude bool
+}
+
+func walkDir(root string, level int) walkDirResult {
 	if level == recursionLevel {
-		return nil
+		return walkDirResult{}
 	}
 
 	entries, err := os.ReadDir(root)
 	if err != nil {
-		return nil
+		return walkDirResult{}
 	}
 
 	if !allFiles {
@@ -140,37 +134,10 @@ func walkDir(root string, level int) []entryMeadata {
 		})
 	}
 
-	paths := make([]string, len(entries))
-	for i := range entries {
-		paths[i] = filepath.Join(root, entries[i].Name())
-	}
-
-	pruneEntry := func(i int) int {
-		entries = slices.Delete(entries, i, i+1)
-		paths = slices.Delete(paths, i, i+1)
-		return i - 1
-	}
-	if include != nil {
-		for i := 0; i < len(entries); i++ {
-			if entries[i].IsDir() {
-				levelPtr := new(int)
-				*levelPtr = level
-				if !dirContains(paths[i], include, levelPtr) {
-					i = pruneEntry(i)
-				}
-				continue
-			}
-			if !include.Match(paths[i]) {
-				i = pruneEntry(i)
-			}
-		}
-	}
 	if exclude != nil {
-		for i := 0; i < len(entries); i++ {
-			if exclude.Match(paths[i]) {
-				i = pruneEntry(i)
-			}
-		}
+		entries = slices.DeleteFunc(entries, func(e fs.DirEntry) bool {
+			return exclude.Match(filepath.Join(root, e.Name()))
+		})
 	}
 
 	edge := 0
@@ -189,45 +156,77 @@ func walkDir(root string, level int) []entryMeadata {
 		sortEntries(entries[edge:])
 	}
 
-	result := make([]entryMeadata, 0, len(entries))
+	result := walkDirResult{}
+
+	resultEntries := make([]entryMeadata, 0, len(entries))
 	for i, e := range entries {
-		result = append(result, entryMeadata{
+		path := filepath.Join(root, e.Name())
+
+		if !e.IsDir() {
+			if include != nil && !include.Match(path) {
+				continue
+			}
+			result.hasInclude = true
+			resultEntries = append(resultEntries, entryMeadata{
+				name:           e.Name(),
+				isDir:          e.IsDir(),
+				path:           path,
+				level:          level,
+				isClosingEntry: i == len(entries)-1,
+			})
+			continue
+		}
+
+		resultEntries = append(resultEntries, entryMeadata{
 			name:           e.Name(),
 			isDir:          e.IsDir(),
-			path:           paths[i],
+			path:           path,
 			level:          level,
 			isClosingEntry: i == len(entries)-1,
 		})
 
-		if e.IsDir() {
-			if pruneEmptyDirectories && level+1 >= recursionLevel && dirContains(paths[i], nil, nil) {
+		if pruneEmptyDirectories && level+1 >= recursionLevel && containsAtLeastOneFile(path) {
+			continue
+		}
+
+		content := walkDir(path, level+1)
+
+		if (pruneEmptyDirectories && len(content.entries) == 0) ||
+			(include != nil && !content.hasInclude) {
+			resultEntries = resultEntries[:len(resultEntries)-1]
+			continue
+		}
+
+		result.hasInclude = include != nil && true
+
+		closingEntryIdx := -1
+		for i := range content.entries {
+			if directoriesOnly && !content.entries[i].isDir {
 				continue
 			}
-			content := walkDir(paths[i], level+1)
-			if pruneEmptyDirectories && len(content) == 0 {
-				result = result[:len(result)-1]
-				continue
+			if content.entries[i].level == level+1 {
+				closingEntryIdx = len(resultEntries)
 			}
-			if directoriesOnly {
-				closingEntryIdx := -1
-				for i := range content {
-					if !content[i].isDir {
-						continue
-					}
-					if content[i].level == level+1 {
-						closingEntryIdx = len(result)
-					}
-					result = append(result, content[i])
-				}
-				if closingEntryIdx != -1 {
-					result[closingEntryIdx].isClosingEntry = true
-				}
-				continue
-			}
-			result = append(result, content...)
+			resultEntries = append(resultEntries, content.entries[i])
+		}
+		if closingEntryIdx != -1 {
+			resultEntries[closingEntryIdx].isClosingEntry = true
 		}
 	}
 
+	if level == 0 {
+		closingEntryIdx := -1
+		for i := range resultEntries {
+			if resultEntries[i].level == 0 {
+				closingEntryIdx = i
+			}
+		}
+		if closingEntryIdx != -1 {
+			resultEntries[closingEntryIdx].isClosingEntry = true
+		}
+	}
+
+	result.entries = resultEntries
 	return result
 }
 
@@ -331,7 +330,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	entries := walkDir(root, 0)
+	entries := walkDir(root, 0).entries
 
 	var full, relative int64 = -1, -1
 	var err error
