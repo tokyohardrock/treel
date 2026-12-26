@@ -1,4 +1,4 @@
-module treel
+module github.com/tokyohardrock/treel
 
 go 1.27.4
 
