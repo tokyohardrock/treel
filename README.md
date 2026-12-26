@@ -69,6 +69,32 @@ vim $(!! -r 17)
 cat $(!! -f 17)
 ```
 
+## Installation
+
+### Prerequisites
+
+- [Go](https://go.dev/dl/) 1.27 or newer
+
+### Building from source
+
+```bash
+# Clone the repository
+git clone https://github.com/tokyohardrock/treel.git
+cd treel
+
+# Build the binary
+go build -o treel .
+
+# (Optional) Move it somewhere on your PATH
+sudo mv treel /usr/local/bin/
+```
+
+### Install directly with go install
+
+```bash
+go install github.com/tokyohardrock/treel@latest
+```
+
 ## Features
 - Numbered entries — quick access to any file or directory by index.
 - Full and relative paths — -f (full) and -r (relative) flags.
