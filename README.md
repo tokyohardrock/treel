@@ -5,49 +5,49 @@ A CLI utility that prints a directory tree with numbered entries, so you can gra
 ## Example:
 ```bash
 > treel ~ -P "{*.md,*.txt}" -a
-0   ├──.cache
-1   │  ├──clipboard-indicator@tudmotu.com
-2   │  │  └──registry.txt
-3   │  ├──fastfetch
-4   │  │  └──packages
-5   │  │     └──dpkg.txt
-6   │  ├──go-build
-7   │  │  └──trim.txt
-8   │  └──tracker3
-9   │     └──files
-a   │        └──last-crawl.txt
-b   ├──.config
-c   │  ├──Postman
-d   │  │  └──Partitions
-e   │  │     └──5593f382-2971-4dfd-be80-ea1a52db4222
-f   │  │        └──Service Worker
-g   │  │           └──CacheStorage
-h   │  │              └──53b563de69a8e9800e38f66c9c19e1e0dbd5106a
-i   │  │                 └──index.txt
-j   │  ├──herdr-app
+├──[0].cache
+│  ├──[1]clipboard-indicator@tudmotu.com
+│  │  ╰──[2]registry.txt
+│  ├──[3]fastfetch
+│  │  ╰──[4]packages
+│  │     ╰──[5]dpkg.txt
+│  ├──[6]go-build
+│  │  ╰──[7]trim.txt
+│  ╰──[8]tracker3
+│     ╰──[9]files
+│        ╰──[a]last-crawl.txt
+├──[b].config
+│  ├──[c]herdr-app
+│  │  ├──[d]AGENTS.local.md
+│  │  ├──[e]AGENTS.md
+│  │  ├──[f]icons
+│  │  │  ├──[g]LICENSE-LobeHub.txt
+│  │  │  ├──[h]LICENSE-Lucide.txt
+│  │  │  ├──[i]LICENSE-oh-my-pi.txt
+│  │  │  ╰──[j]LICENSES.md
 ...
-3qm │              ├──.github
-3qn │              │  └──ISSUE_TEMPLATE
-3qo │              │     └──new-release.md
-3qp │              ├──CONTRIBUTING.md
-3qq │              ├──README.md
-3qr │              ├──RELEASE.md
-3qs │              ├──SECURITY.md
-3qt │              ├──SPEC.md
-3qu │              ├──TUTORIAL.md
-3qv │              └──code-of-conduct.md
-3qw ├──hello.txt
-3qx └──repos
-3qy    ├──dotfiles
-3qz    │  ├──README.md
-3r0    │  ├──gnome-extensions
-3r1    │  │  └──gnome-extensions-list.txt
-3r2    │  └──herdr-app
-3r3    │     └──AGENTS.local.md
-3r4    └──treel
-3r5       └──README.md
-> cat $(!! -f 3qw)
-cat $(treel ~ -P "{*.md,*.txt}" -a -f 3qw)
+│           │     ╰──[w1]readme.md
+│           ├──[w2]spf13
+│           │  ╰──[w3]pflag@v1.1.0
+│           │     ├──[w4]README.md
+│           │     ╰──[w5]RELEASING.md
+│           ╰──[w6]tokyohardrock
+│              ├──[w7]treel@v0.0.0-20261225184649-d0d51a65ea72
+│              │  ╰──[w8]README.md
+│              ╰──[w9]treel@v0.0.0-20261226175745-ac1e5d6b4993
+│                 ╰──[wa]README.md
+├──[wb]hello.txt
+╰──[wc]repos
+   ├──[wd]dotfiles
+   │  ├──[we]README.md
+   │  ├──[wf]gnome-extensions
+   │  │  ╰──[wg]gnome-extensions-list.txt
+   │  ╰──[wh]herdr-app
+   │     ╰──[wi]AGENTS.local.md
+   ╰──[wj]treel
+      ╰──[wk]README.md
+> cat $(!! -f wb)
+cat $(treel ~ -P "{*.md,*.txt}" -a -f wb)
 hello! 
 ```
 
