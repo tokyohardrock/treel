@@ -267,7 +267,7 @@ func walkDir(root string, level int) walkDirResult {
 
 func drawTree(entries []entryMeadata) {
 	prefix := make([]string, 0, 16)
-	lineNumber, lineNumMaxLen := int64(0), len(strconv.Itoa(len(entries)))
+	lineNumber := int64(0)
 	for _, e := range entries {
 		for len(prefix) > e.level {
 			prefix = prefix[:len(prefix)-1]
@@ -285,10 +285,11 @@ func drawTree(entries []entryMeadata) {
 		fmt.Println(
 			strings.Join(
 				[]string{
-					lineNumStr,
-					strings.Repeat(" ", lineNumMaxLen-len(lineNumStr)),
 					strings.Join(prefix, ""),
 					b,
+					"\033[30m[",
+					lineNumStr,
+					"]\033[0m",
 					name,
 				},
 				""),
