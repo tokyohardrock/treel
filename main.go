@@ -40,9 +40,10 @@ var (
 	exclude *glob.Pattern
 )
 
+var colors = parseLSColors(os.Getenv("LS_COLORS"))
+
 const (
-	directoryColor = 34
-	errorColor     = 31
+	errorColor = 31
 )
 
 const (
@@ -278,10 +279,6 @@ func drawTree(entries []entryMeadata) {
 			b = closingBranch
 		}
 		lineNumStr := strconv.FormatInt(lineNumber, 36)
-		name := e.name
-		if e.isDir {
-			name = strings.Join([]string{fmt.Sprintf("\033[1;%dm", directoryColor), e.name, "\033[0m"}, "")
-		}
 		fmt.Println(
 			strings.Join(
 				[]string{
@@ -290,7 +287,7 @@ func drawTree(entries []entryMeadata) {
 					"\033[30m[",
 					lineNumStr,
 					"]\033[0m",
-					name,
+					strings.Join([]string{fmt.Sprintf("\033[%sm", match(e.name, e.path, colors)), e.name, "\033[0m"}, ""),
 				},
 				""),
 		)
