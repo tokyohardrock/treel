@@ -83,7 +83,7 @@ func containsAtLeastOneFile(root string) bool {
 	return false
 }
 
-type entryWithModTime struct {
+type entryWithSortContext struct {
 	entry          os.DirEntry
 	normalizedName string
 	modTime        time.Time
@@ -98,12 +98,12 @@ func sortEntries(entries []os.DirEntry) {
 
 	switch sortType {
 	case alphabetically:
-		wrapped := make([]entryWithModTime, len(entries))
+		wrapped := make([]entryWithSortContext, len(entries))
 		for i, e := range entries {
-			wrapped[i] = entryWithModTime{entry: e, normalizedName: strings.ToLower(e.Name())}
+			wrapped[i] = entryWithSortContext{entry: e, normalizedName: strings.ToLower(e.Name())}
 		}
 
-		slices.SortStableFunc(wrapped, func(a, b entryWithModTime) int {
+		slices.SortStableFunc(wrapped, func(a, b entryWithSortContext) int {
 			if c := cmp.Compare(a.normalizedName, b.normalizedName); c != 0 {
 				return c * reverse
 			}
@@ -114,17 +114,17 @@ func sortEntries(entries []os.DirEntry) {
 			entries[i] = w.entry
 		}
 	case modTime:
-		wrapped := make([]entryWithModTime, len(entries))
+		wrapped := make([]entryWithSortContext, len(entries))
 		for i, e := range entries {
 			info, err := e.Info()
 			var mt time.Time
 			if err == nil {
 				mt = info.ModTime()
 			}
-			wrapped[i] = entryWithModTime{entry: e, modTime: mt, err: err}
+			wrapped[i] = entryWithSortContext{entry: e, modTime: mt, err: err}
 		}
 
-		slices.SortStableFunc(wrapped, func(a, b entryWithModTime) int {
+		slices.SortStableFunc(wrapped, func(a, b entryWithSortContext) int {
 			if a.err != nil && b.err != nil {
 				return 0
 			}
