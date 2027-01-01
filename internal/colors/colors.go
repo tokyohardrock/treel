@@ -1,4 +1,4 @@
-package main
+package colors
 
 import (
 	"os"
@@ -6,7 +6,9 @@ import (
 	"strings"
 )
 
-type lsColorTable struct {
+var Colors = parseLSColors(os.Getenv("LS_COLORS"))
+
+type LsColorTable struct {
 	No    string
 	Type  map[string]string
 	Exact map[string]string
@@ -18,8 +20,8 @@ var typeKeys = map[string]struct{}{
 	"sg": {}, "tw": {}, "ow": {}, "st": {}, "ex": {},
 }
 
-func parseLSColors(s string) lsColorTable {
-	t := lsColorTable{No: "0", Type: map[string]string{}, Exact: map[string]string{}}
+func parseLSColors(s string) LsColorTable {
+	t := LsColorTable{No: "0", Type: map[string]string{}, Exact: map[string]string{}}
 	if s == "" {
 		return t
 	}
@@ -44,7 +46,7 @@ func parseLSColors(s string) lsColorTable {
 	return t
 }
 
-func match(name, path string, table lsColorTable) string {
+func Match(name, path string, table LsColorTable) string {
 	t := lsType(path)
 
 	if t == "fi" {
