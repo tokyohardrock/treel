@@ -1,2 +1,2 @@
 build:
-	@go build -o ~/.local/bin/treel .
+	@go build -o treel ./cmd/app/main.go
