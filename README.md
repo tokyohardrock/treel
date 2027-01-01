@@ -83,7 +83,7 @@ git clone https://github.com/tokyohardrock/treel.git
 cd treel
 
 # Build the binary
-go build -o treel .
+go build -o treel ./cmd/app/main.go
 
 # (Optional) Move it somewhere on your PATH
 sudo mv treel /usr/local/bin/
@@ -92,13 +92,15 @@ sudo mv treel /usr/local/bin/
 ### Install directly with go install
 
 ```bash
-go install github.com/tokyohardrock/treel@latest
+go install github.com/tokyohardrock/treel/cmd/app@latest
+mv "$(go env GOPATH)/bin/app" "$(go env GOPATH)/bin/treel"
 ```
 
 ## Features
-- Numbered entries — quick access to any file or directory by index.
-- Full and relative paths — -f (full) and -r (relative) flags.
-- True prune at any depth — unlike vanilla tree, which treats a directory as "empty" and hides it if matching files live deeper than the selected -L level, treel checks the entire subtree. If a directory contains a file at any depth, it stays visible even with -L 1.
+- Numbered entries: quick access to any file or directory by index.
+- Full and relative paths: -f (full) and -r (relative) flags.
+- True prune at any depth: unlike vanilla tree, which treats a directory as "empty" and hides it if matching files live deeper than the selected -L level, treel checks the entire subtree. If a directory contains a file at any depth, it stays visible even with -L 1.
+- Interactive viewer: Browse the tree with less-style scrolling and a highlighted cursor line.
 - And more:
 ```bash
 > treel -h
@@ -114,6 +116,7 @@ Usage of treel:
       --alpha                      Sort the output alphabetically.
       --mtime                      Sort the output by last modification time.
       --rev[=true|false]           Sort the output in reverse order.
+  -i, --interactive[=true|false]   Shows tree in interactive mode.
   -f, --full string                Prints the file/directory full path. Takes a line number as input.
   -r, --relative string            Prints the file/directory relative path. Takes a line number as input.
 ```
