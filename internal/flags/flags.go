@@ -72,6 +72,7 @@ func init() {
 		return nil
 	})
 	pflag.BoolVar(&config.ReverseSort, "rev", false, "Sort the output in reverse order.")
+	pflag.BoolVarP(&config.Interactive, "interactive", "i", false, "Shows tree in interactive mode.")
 
 	fullBase36 = pflag.StringP("full", "f", "", "Prints the file/directory full path. Takes a line number as input.")
 	relativeBase36 = pflag.StringP("relative", "r", "", "Prints the file/directory relative path. Takes a line number as input.")

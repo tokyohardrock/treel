@@ -16,6 +16,7 @@ var (
 	FilesFirst            = false
 	SortType              = shared.None
 	ReverseSort           = false
+	Interactive           = false
 )
 
 var (

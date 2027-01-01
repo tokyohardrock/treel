@@ -5,9 +5,11 @@ import (
 	"os"
 	"strings"
 
+	"github.com/tokyohardrock/treel/internal/config"
 	"github.com/tokyohardrock/treel/internal/drawer"
 	"github.com/tokyohardrock/treel/internal/errs"
 	"github.com/tokyohardrock/treel/internal/flags"
+	"github.com/tokyohardrock/treel/internal/tui"
 	"github.com/tokyohardrock/treel/internal/walker"
 )
 
@@ -19,6 +21,10 @@ func main() {
 	line := int(max(full, relative))
 
 	if line == -1 {
+		if config.Interactive {
+			tui.Interactive(entries)
+			return
+		}
 		drawer.Draw(entries)
 		return
 	}
