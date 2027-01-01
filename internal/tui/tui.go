@@ -33,7 +33,7 @@ func (m treeModel) visible() int {
 	return max(m.height-1, 1)
 }
 
-func (m *treeModel) clamp(cursorChange, offsetChange bool) {
+func (m *treeModel) clamp(prevCursor int) {
 	if len(m.lines) == 0 {
 		return
 	}
@@ -50,14 +50,14 @@ func (m *treeModel) clamp(cursorChange, offsetChange bool) {
 		m.offset = max(len(m.lines)-1-m.visible()+1, 0)
 	}
 	if m.cursor < m.offset {
-		if cursorChange {
+		if prevCursor != m.cursor {
 			m.offset = m.cursor
 			return
 		}
 		m.cursor = m.offset
 	}
 	if m.cursor >= m.offset+m.visible() {
-		if cursorChange {
+		if prevCursor != m.cursor {
 			m.offset = m.cursor - m.visible() + 1
 			return
 		}
@@ -66,7 +66,7 @@ func (m *treeModel) clamp(cursorChange, offsetChange bool) {
 }
 
 func (m treeModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	cursorChange, offsetChange := false, false
+	prevCursor := m.cursor
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
@@ -77,32 +77,24 @@ func (m treeModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, tea.Quit
 		case "up", "k":
 			m.cursor--
-			cursorChange = true
 		case "down", "j":
 			m.cursor++
-			cursorChange = true
 		case "ctrl+up":
 			m.offset--
-			offsetChange = true
 		case "ctrl+down":
 			m.offset++
-			offsetChange = true
 		case "pgup":
 			m.cursor -= m.visible()
-			cursorChange = true
 		case "pgdown":
 			m.cursor += m.visible()
-			cursorChange = true
 		case "g", "home":
 			m.cursor = 0
-			cursorChange = true
 		case "G", "end":
 			m.cursor = len(m.lines) - 1
-			cursorChange = true
 		}
 	}
 
-	m.clamp(cursorChange, offsetChange)
+	m.clamp(prevCursor)
 	return m, nil
 }
 
@@ -128,7 +120,7 @@ func (m treeModel) View() string {
 		b.WriteString("\n")
 	}
 
-	status := fmt.Sprintf(" %d/%d  ↑/↓ move  ctrl+↑/ctrl+↓ page up/down  g/G top/bottom  q quit",
+	status := fmt.Sprintf(" %d/%d  ↑/↓ move  ctrl+↑/ctrl+↓ scroll up/down  g/G top/bottom  q quit",
 		m.cursor+1, len(m.lines))
 	b.WriteString(statusStyle.Width(m.width).MaxWidth(m.width).Render(status))
 
